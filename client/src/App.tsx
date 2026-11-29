@@ -1,11 +1,19 @@
+import { Route, Routes } from "react-router-dom";
 import Chatapp from "./components/Chatapp";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 
 function App() {
 
   return (
     <>
-    <Chatapp></Chatapp>
+    <Routes>
+      <Route  path="/" element={<Chatapp></Chatapp>}></Route>
+      <Route  path="/auth/register" element={<Register></Register>}></Route>
+      <Route  path="/auth/Login" element={<Login></Login>}></Route>
+    </Routes>
+    
     </>
       );
 }
