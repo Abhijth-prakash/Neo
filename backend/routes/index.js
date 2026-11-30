@@ -3,6 +3,7 @@ const Controller = require('../controller/Controller')
 const router = express()
 
 
-router.get('/login',Controller.Login)
+router.post('/login',Controller.Login)
+router.post('/register',Controller.Register)
 
 module.exports =router

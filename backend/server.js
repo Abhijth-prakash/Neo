@@ -19,7 +19,7 @@ app.use(cors());
 app.use(express.json());
 
 // Register routes
-app.use('/user', routes);
+app.use('/api/auth', routes);
 
 
 
