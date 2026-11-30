@@ -1,5 +1,7 @@
-import { io } from "socket.io-client";
+import { io } from 'socket.io-client';
 
-const socket = io("http://localhost:8001");
+const socket = io('http://localhost:8000', {
+    withCredentials: true
+});
 
 export default socket;

@@ -5,37 +5,47 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 
 const connectDB = require('./config/db');
 const handleChatbotMessage = require('./chatbot/chatbot');
 const routes = require('./routes');
+const logger = require('./config/logger');
 
 const app = express();
 const server = http.createServer(app);
 
 const port = process.env.PORT || 8000;
 
-app.use(cors());
+// CORS configuration
+const corsOptions = {
+    origin: 'http://localhost:5173',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    credentials: true
+};
+
+// Middlewares
+app.use(cors(corsOptions));
 app.use(express.json());
+app.use(cookieParser());
 
 // Register routes
 app.use('/api/auth', routes);
-
-
 
 // Socket.IO setup
 const io = new Server(server, {
     cors: {
         origin: 'http://localhost:5173',
-        methods: ['GET', 'POST']
+        methods: ['GET', 'POST'],
+        credentials: true
     }
 });
 
-
-
 // Socket.IO connection
 io.on('connection', (socket) => {
-    console.log('User connected:', socket.id);
+    logger.info('Socket connected', {
+        socketId: socket.id
+    });
 
     const state = {
         userName: '',
@@ -43,15 +53,29 @@ io.on('connection', (socket) => {
     };
 
     socket.on('send-message', (message) => {
-        console.log('Received message:', message);
+        logger.info('Socket message received', {
+            socketId: socket.id
+        });
 
-        const botReply = handleChatbotMessage(message, state);
+        try {
+            const botReply = handleChatbotMessage(message, state);
 
-        socket.emit('receive-message', botReply);
+            socket.emit('receive-message', botReply);
+
+        } catch (error) {
+            logger.error('Chatbot message processing failed', {
+                socketId: socket.id,
+                error: error.message,
+                stack: error.stack
+            });
+        }
     });
 
-    socket.on('disconnect', () => {
-        console.log('User disconnected:', socket.id);
+    socket.on('disconnect', (reason) => {
+        logger.info('Socket disconnected', {
+            socketId: socket.id,
+            reason
+        });
     });
 });
 
@@ -61,10 +85,16 @@ const startServer = async () => {
         await connectDB();
 
         server.listen(port, () => {
-            console.log(`Server is running on http://localhost:${port}`);
+            logger.info(`Server is running on http://localhost:${port}`);
         });
+
     } catch (error) {
-        console.error('Server startup failed:', error);
+        logger.error('Server startup failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        process.exit(1);
     }
 };
 
