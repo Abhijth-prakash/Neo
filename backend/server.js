@@ -6,13 +6,15 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+
 const socketAuth = require('./middleware/socketAuth');
-const { getUserById } = require('./services/userService');
 const connectDB = require('./config/db');
-const handleChatbotMessage = require('./chatbot/chatbot');
 const routes = require('./routes');
 const logger = require('./config/logger');
+
+const { generateResponse } = require('./services/aiService');
 const { saveMessage } = require('./controller/messageController');
+
 const app = express();
 const server = http.createServer(app);
 
@@ -45,23 +47,10 @@ const io = new Server(server, {
 io.use(socketAuth);
 
 // Socket.IO connection
-io.on('connection', async (socket) => {
+io.on('connection', (socket) => {
     logger.info('Socket connected', {
         socketId: socket.id
     });
-
-const state = {
-    userName: '',
-    waitingForName: false
-};
-
-if (socket.isAuthenticated && socket.userId) {
-    const user = await getUserById(socket.userId);
-
-    state.userName = user?.name || '';
-}
-
-    
 
     socket.on('send-message', async (message) => {
         logger.info('Socket message received', {
@@ -69,31 +58,44 @@ if (socket.isAuthenticated && socket.userId) {
         });
 
         try {
+            if (typeof message !== 'string' || !message.trim()) {
+                return;
+            }
 
-            await saveMessage(
-    socket.userId,
-    socket.id,
-    'user',
-    message
-);
-            const botReply = handleChatbotMessage(message, state);
+            // Generate AI response
+            const botReply = await generateResponse(message);
 
+            // Save history only for authenticated users
+            if (socket.isAuthenticated && socket.userId) {
+                await saveMessage(
+                    socket.userId,
+                    null,
+                    'user',
+                    message
+                );
 
-            await saveMessage(
-    socket.userId,
-    socket.id,
-    'bot',
-    botReply
-);
+                await saveMessage(
+                    socket.userId,
+                    null,
+                    'bot',
+                    botReply
+                );
+            }
 
+            // Send AI response to frontend
             socket.emit('receive-message', botReply);
 
         } catch (error) {
-            logger.error('Chatbot message processing failed', {
+            logger.error('AI message processing failed', {
                 socketId: socket.id,
                 error: error.message,
                 stack: error.stack
             });
+
+            socket.emit(
+                'receive-message',
+                'Sorry, something went wrong. Please try again.'
+            );
         }
     });
 
