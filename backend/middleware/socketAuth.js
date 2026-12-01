@@ -1,21 +1,36 @@
+
 const jwt = require('jsonwebtoken');
 const cookie = require('cookie');
 
 const socketAuth = (socket, next) => {
     try {
-        const cookies = cookie.parse(socket.handshake.headers.cookie || '');
-        console.log('socket auth check, cookie:', socket.handshake.headers.cookie ? 'present' : 'missing');
+        const cookies = cookie.parse(
+            socket.handshake.headers.cookie || ''
+        );
+
         const token = cookies.token;
 
+        // Allow guest connections
         if (!token) {
-            return next(new Error('Authentication required'));
+            socket.userId = null;
+            socket.isAuthenticated = false;
+
+            return next();
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        // Authenticate logged-in users
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
         socket.userId = decoded.userId;
+        socket.isAuthenticated = true;
 
         next();
+
     } catch (error) {
+        // Reject invalid or expired tokens
         next(new Error('Invalid or expired token'));
     }
 };

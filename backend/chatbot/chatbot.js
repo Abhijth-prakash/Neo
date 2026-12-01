@@ -4,7 +4,7 @@ const handleChatbotMessage = (message, state) => {
 
     const userMessage = message.toLowerCase().trim();
 
-    // Reset conversation
+   
     if (userMessage === 'reset') {
         state.userName = '';
         state.waitingForName = false;
@@ -12,7 +12,7 @@ const handleChatbotMessage = (message, state) => {
         botReply = 'Conversation reset successfully!';
     }
 
-    // Forget user's name
+   
     else if (userMessage === 'forget my name') {
         state.userName = '';
         state.waitingForName = false;
@@ -20,7 +20,7 @@ const handleChatbotMessage = (message, state) => {
         botReply = "Okay, I'll forget your name.";
     }
 
-    // Start conversation again
+   
     else if (userMessage === 'start again') {
         state.userName = '';
         state.waitingForName = true;
@@ -97,13 +97,16 @@ const handleChatbotMessage = (message, state) => {
         if (search) {
             botReply = search.reply;
 
-            if (
-                userMessage === 'hi' ||
-                userMessage === 'hello' ||
-                userMessage === 'hey'
-            ) {
-                state.waitingForName = true;
-            }
+           if (
+    !state.userName &&
+    (
+        userMessage === 'hi' ||
+        userMessage === 'hello' ||
+        userMessage === 'hey'
+    )
+) {
+    state.waitingForName = true;
+}
         } else {
             botReply = "Sorry, I can't answer that.";
         }

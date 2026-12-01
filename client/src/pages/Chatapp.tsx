@@ -20,7 +20,7 @@ function Chatapp() {
     const [isConnected, setIsConnected] = useState(false);
     const [isLogged, setIsLogged] = useState(false);
     const [profile, setProfile] = useState<Profile | null>(null);
-    const bottomRef = useRef<HTMLDivElement>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     // Socket: connects for everyone
     useEffect(() => {
@@ -63,8 +63,11 @@ function Chatapp() {
         checkAuth();
     }, []);
 
+    // Scroll only the messages container (not the whole page)
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        const el = scrollRef.current;
+        if (!el) return;
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
     }, [messages]);
 
     const sendMessage = (text?: string) => {
@@ -93,7 +96,7 @@ function Chatapp() {
     const hasMessages = messages.length > 0;
 
     return (
-        <div className="relative flex h-screen overflow-hidden bg-[#f6f5ff] p-4 gap-4">
+        <div className="relative flex h-dvh overflow-hidden bg-[#f6f5ff] p-4 gap-4">
 
             {/* Background glow */}
             <div className="pointer-events-none absolute -top-32 -left-32 h-[420px] w-[420px] rounded-full bg-violet-200/60 blur-3xl" />
@@ -136,7 +139,10 @@ function Chatapp() {
                 </div>
 
                 {/* Messages / hero */}
-                <div className="flex-1 min-h-0 overflow-y-auto rounded-[28px] bg-gradient-to-br from-white via-[#f0ecfd] to-[#dde8fb] px-6 py-8 md:px-12">
+                <div
+                    ref={scrollRef}
+                    className="flex-1 min-h-0 overflow-y-auto rounded-[28px] bg-gradient-to-br from-white via-[#f0ecfd] to-[#dde8fb] px-6 py-8 md:px-12"
+                >
                     <div className="mx-auto h-full w-full max-w-3xl">
 
                         {!hasMessages ? (
@@ -192,7 +198,6 @@ function Chatapp() {
                                         </div>
                                     </div>
                                 ))}
-                                <div ref={bottomRef} />
                             </div>
                         )}
                     </div>

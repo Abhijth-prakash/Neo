@@ -7,7 +7,7 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const socketAuth = require('./middleware/socketAuth');
-
+const { getUserById } = require('./services/userService');
 const connectDB = require('./config/db');
 const handleChatbotMessage = require('./chatbot/chatbot');
 const routes = require('./routes');
@@ -45,15 +45,23 @@ const io = new Server(server, {
 io.use(socketAuth);
 
 // Socket.IO connection
-io.on('connection', (socket) => {
+io.on('connection', async (socket) => {
     logger.info('Socket connected', {
         socketId: socket.id
     });
 
-    const state = {
-        userName: '',
-        waitingForName: false
-    };
+const state = {
+    userName: '',
+    waitingForName: false
+};
+
+if (socket.isAuthenticated && socket.userId) {
+    const user = await getUserById(socket.userId);
+
+    state.userName = user?.name || '';
+}
+
+    
 
     socket.on('send-message', (message) => {
         logger.info('Socket message received', {
