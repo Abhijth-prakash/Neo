@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, LogOut, Sparkles } from 'lucide-react';
@@ -6,6 +7,7 @@ import socket from '../services/socket';
 import { getProfile, logout } from '../api/authApi';
 import Sidebar from '../components/Sidebar';
 import type { Profile } from '../components/Sidebar';
+import { getMessages } from '../api/messageApi';
 
 const SUGGESTIONS = [
     { label: 'Say hi', message: 'hi' },
@@ -20,16 +22,23 @@ function Chatapp() {
     const [isConnected, setIsConnected] = useState(false);
     const [isLogged, setIsLogged] = useState(false);
     const [profile, setProfile] = useState<Profile | null>(null);
+
     const scrollRef = useRef<HTMLDivElement>(null);
 
     // Socket: connects for everyone
     useEffect(() => {
         const handleConnect = () => setIsConnected(true);
+
         const handleDisconnect = () => setIsConnected(false);
+
         const handleReceiveMessage = (message: string) => {
             setMessages((prev) => [
                 ...prev,
-                { id: crypto.randomUUID(), text: message, sender: 'bot' },
+                {
+                    id: crypto.randomUUID(),
+                    text: message,
+                    sender: 'bot'
+                },
             ]);
         };
 
@@ -47,14 +56,31 @@ function Chatapp() {
         };
     }, []);
 
-    // Profile check
+    // Profile check and message history
     useEffect(() => {
         const checkAuth = async () => {
             try {
                 const data = await getProfile();
+
                 setProfile(data.user);
                 setIsLogged(true);
-            } catch {
+
+                const messageData = await getMessages();
+
+                if (messageData.messages?.length) {
+                    setMessages(
+                        messageData.messages.map((message: {
+                            message: string;
+                            sender: 'user' | 'bot';
+                        }) => ({
+                            id: crypto.randomUUID(),
+                            text: message.message,
+                            sender: message.sender
+                        }))
+                    );
+                }
+
+            } catch (error) {
                 setProfile(null);
                 setIsLogged(false);
             }
@@ -63,31 +89,44 @@ function Chatapp() {
         checkAuth();
     }, []);
 
-    // Scroll only the messages container (not the whole page)
+    // Scroll only the messages container
     useEffect(() => {
         const el = scrollRef.current;
+
         if (!el) return;
-        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+
+        el.scrollTo({
+            top: el.scrollHeight,
+            behavior: 'smooth'
+        });
     }, [messages]);
 
     const sendMessage = (text?: string) => {
         const content = (text ?? input).trim();
+
         if (!content) return;
 
         setMessages((prev) => [
             ...prev,
-            { id: crypto.randomUUID(), text: content, sender: 'user' },
+            {
+                id: crypto.randomUUID(),
+                text: content,
+                sender: 'user'
+            },
         ]);
 
         socket.emit('send-message', content);
+
         setInput('');
     };
 
     const handleLogout = async () => {
         try {
             await logout();
+
             setIsLogged(false);
             setProfile(null);
+            setMessages([]);
         } catch (error) {
             console.error('Logout failed:', error);
         }
@@ -103,7 +142,7 @@ function Chatapp() {
             <div className="pointer-events-none absolute -bottom-40 right-1/3 h-[460px] w-[460px] rounded-full bg-sky-200/60 blur-3xl" />
             <div className="pointer-events-none absolute top-1/3 right-1/4 h-[260px] w-[260px] rounded-full bg-pink-100/70 blur-3xl" />
 
-            {/* Chat area (full width) */}
+            {/* Chat area */}
             <main className="relative flex min-w-0 flex-1 flex-col rounded-[32px] border border-white bg-white/70 backdrop-blur-xl p-5 shadow-[0_30px_80px_rgba(110,90,200,0.15)]">
 
                 {/* Header */}
@@ -112,12 +151,13 @@ function Chatapp() {
                         <p className="text-[24px] font-semibold tracking-[-1px] text-[#1d1a33] leading-none">
                             neo<span className="text-[#7c6af0]">.</span>
                         </p>
+
                         <p className="mt-1 text-[11px] text-[#8b87a8]">
                             Your personal chatbot
                         </p>
                     </div>
 
-                    {/* Small-screen account control (sidebar is hidden there) */}
+                    {/* Small-screen account control */}
                     <div className="lg:hidden">
                         {isLogged ? (
                             <button
@@ -155,7 +195,9 @@ function Chatapp() {
 
                                 <h1
                                     className="text-[52px] md:text-[68px] leading-[1.02] tracking-[-2px] text-[#1d1a33]"
-                                    style={{ fontFamily: '"Instrument Serif", Georgia, serif' }}
+                                    style={{
+                                        fontFamily: '"Instrument Serif", Georgia, serif'
+                                    }}
                                 >
                                     How can I help
                                     <br />
@@ -227,7 +269,7 @@ function Chatapp() {
                 </div>
             </main>
 
-            {/* Sidebar (right) */}
+            {/* Sidebar */}
             <Sidebar
                 isLogged={isLogged}
                 profile={profile}

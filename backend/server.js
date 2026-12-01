@@ -12,7 +12,7 @@ const connectDB = require('./config/db');
 const handleChatbotMessage = require('./chatbot/chatbot');
 const routes = require('./routes');
 const logger = require('./config/logger');
-
+const { saveMessage } = require('./controller/messageController');
 const app = express();
 const server = http.createServer(app);
 
@@ -31,7 +31,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 // Register routes
-app.use('/api/auth', routes);
+app.use('/api', routes);
 
 // Socket.IO setup
 const io = new Server(server, {
@@ -63,13 +63,28 @@ if (socket.isAuthenticated && socket.userId) {
 
     
 
-    socket.on('send-message', (message) => {
+    socket.on('send-message', async (message) => {
         logger.info('Socket message received', {
             socketId: socket.id
         });
 
         try {
+
+            await saveMessage(
+    socket.userId,
+    socket.id,
+    'user',
+    message
+);
             const botReply = handleChatbotMessage(message, state);
+
+
+            await saveMessage(
+    socket.userId,
+    socket.id,
+    'bot',
+    botReply
+);
 
             socket.emit('receive-message', botReply);
 
