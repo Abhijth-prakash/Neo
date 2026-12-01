@@ -1,0 +1,238 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUp, LogOut, Sparkles } from 'lucide-react';
+import type { Message } from '../types/chat';
+import socket from '../services/socket';
+import { getProfile, logout } from '../api/authApi';
+import Sidebar from '../components/Sidebar';
+import type { Profile } from '../components/Sidebar';
+
+const SUGGESTIONS = [
+    { label: 'Say hi', message: 'hi' },
+    { label: 'Who are you?', message: 'who are you' },
+    { label: 'How are you?', message: 'how are you' },
+    { label: "What's my name?", message: 'what is my name' },
+];
+
+function Chatapp() {
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [input, setInput] = useState('');
+    const [isConnected, setIsConnected] = useState(false);
+    const [isLogged, setIsLogged] = useState(false);
+    const [profile, setProfile] = useState<Profile | null>(null);
+    const bottomRef = useRef<HTMLDivElement>(null);
+
+    // Socket: connects for everyone
+    useEffect(() => {
+        const handleConnect = () => setIsConnected(true);
+        const handleDisconnect = () => setIsConnected(false);
+        const handleReceiveMessage = (message: string) => {
+            setMessages((prev) => [
+                ...prev,
+                { id: crypto.randomUUID(), text: message, sender: 'bot' },
+            ]);
+        };
+
+        socket.on('connect', handleConnect);
+        socket.on('disconnect', handleDisconnect);
+        socket.on('receive-message', handleReceiveMessage);
+
+        socket.connect();
+
+        return () => {
+            socket.off('connect', handleConnect);
+            socket.off('disconnect', handleDisconnect);
+            socket.off('receive-message', handleReceiveMessage);
+            socket.disconnect();
+        };
+    }, []);
+
+    // Profile check
+    useEffect(() => {
+        const checkAuth = async () => {
+            try {
+                const data = await getProfile();
+                setProfile(data.user);
+                setIsLogged(true);
+            } catch {
+                setProfile(null);
+                setIsLogged(false);
+            }
+        };
+
+        checkAuth();
+    }, []);
+
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
+
+    const sendMessage = (text?: string) => {
+        const content = (text ?? input).trim();
+        if (!content) return;
+
+        setMessages((prev) => [
+            ...prev,
+            { id: crypto.randomUUID(), text: content, sender: 'user' },
+        ]);
+
+        socket.emit('send-message', content);
+        setInput('');
+    };
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+            setIsLogged(false);
+            setProfile(null);
+        } catch (error) {
+            console.error('Logout failed:', error);
+        }
+    };
+
+    const hasMessages = messages.length > 0;
+
+    return (
+        <div className="relative flex h-screen overflow-hidden bg-[#f6f5ff] p-4 gap-4">
+
+            {/* Background glow */}
+            <div className="pointer-events-none absolute -top-32 -left-32 h-[420px] w-[420px] rounded-full bg-violet-200/60 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-40 right-1/3 h-[460px] w-[460px] rounded-full bg-sky-200/60 blur-3xl" />
+            <div className="pointer-events-none absolute top-1/3 right-1/4 h-[260px] w-[260px] rounded-full bg-pink-100/70 blur-3xl" />
+
+            {/* Chat area (full width) */}
+            <main className="relative flex min-w-0 flex-1 flex-col rounded-[32px] border border-white bg-white/70 backdrop-blur-xl p-5 shadow-[0_30px_80px_rgba(110,90,200,0.15)]">
+
+                {/* Header */}
+                <div className="flex items-center justify-between px-2 pb-4">
+                    <div>
+                        <p className="text-[24px] font-semibold tracking-[-1px] text-[#1d1a33] leading-none">
+                            neo<span className="text-[#7c6af0]">.</span>
+                        </p>
+                        <p className="mt-1 text-[11px] text-[#8b87a8]">
+                            Your personal chatbot
+                        </p>
+                    </div>
+
+                    {/* Small-screen account control (sidebar is hidden there) */}
+                    <div className="lg:hidden">
+                        {isLogged ? (
+                            <button
+                                onClick={handleLogout}
+                                className="flex items-center gap-2 rounded-full bg-[#f1eefc] px-4 py-2 text-xs text-[#4d4670]"
+                            >
+                                <LogOut size={14} />
+                                Logout
+                            </button>
+                        ) : (
+                            <Link
+                                to="/auth/login"
+                                className="rounded-full bg-[#1d1a33] px-4 py-2 text-xs font-medium text-white"
+                            >
+                                Login
+                            </Link>
+                        )}
+                    </div>
+                </div>
+
+                {/* Messages / hero */}
+                <div className="flex-1 min-h-0 overflow-y-auto rounded-[28px] bg-gradient-to-br from-white via-[#f0ecfd] to-[#dde8fb] px-6 py-8 md:px-12">
+                    <div className="mx-auto h-full w-full max-w-3xl">
+
+                        {!hasMessages ? (
+                            <div className="flex h-full flex-col justify-end pb-4">
+                                <p className="text-[10px] uppercase tracking-[3px] text-[#9b97b8] mb-5">
+                                    {isLogged && profile
+                                        ? `Welcome back, ${profile.name}`
+                                        : 'Ask anything, anytime'}
+                                </p>
+
+                                <h1
+                                    className="text-[52px] md:text-[68px] leading-[1.02] tracking-[-2px] text-[#1d1a33]"
+                                    style={{ fontFamily: '"Instrument Serif", Georgia, serif' }}
+                                >
+                                    How can I help
+                                    <br />
+                                    you{' '}
+                                    <span className="text-[#7c6af0]">today?</span>
+                                </h1>
+
+                                <div className="mt-10 flex flex-wrap gap-3">
+                                    {SUGGESTIONS.map((item) => (
+                                        <button
+                                            key={item.label}
+                                            onClick={() => sendMessage(item.message)}
+                                            className="flex items-center gap-2 rounded-full border border-white/80 bg-white/60 px-5 py-3 text-sm text-[#2b2745] transition hover:bg-white hover:shadow-sm"
+                                        >
+                                            <Sparkles size={14} className="text-[#7c6af0]" />
+                                            {item.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {messages.map((message) => (
+                                    <div
+                                        key={message.id}
+                                        className={`flex ${
+                                            message.sender === 'user'
+                                                ? 'justify-end'
+                                                : 'justify-start'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`max-w-[75%] px-5 py-3 text-sm leading-6 ${
+                                                message.sender === 'user'
+                                                    ? 'rounded-3xl rounded-br-md bg-gradient-to-br from-[#8b7cf6] to-[#6d5ae6] text-white'
+                                                    : 'rounded-3xl rounded-bl-md bg-white/90 text-[#1d1a33] shadow-sm'
+                                            }`}
+                                        >
+                                            {message.text}
+                                        </div>
+                                    </div>
+                                ))}
+                                <div ref={bottomRef} />
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Input */}
+                <div className="mx-auto mt-4 w-full max-w-3xl">
+                    <div className="flex items-center gap-2 rounded-full border border-white bg-white/90 py-2 pl-6 pr-2 shadow-[0_8px_30px_rgba(110,90,200,0.12)]">
+                        <input
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') sendMessage();
+                            }}
+                            placeholder="Ask Neo anything..."
+                            className="flex-1 bg-transparent text-sm text-[#1d1a33] placeholder:text-[#a5a1c0] outline-none"
+                        />
+
+                        <button
+                            onClick={() => sendMessage()}
+                            disabled={!input.trim()}
+                            className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#8b7cf6] to-[#6d5ae6] text-white shadow-md transition hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
+                        >
+                            <ArrowUp size={18} />
+                        </button>
+                    </div>
+                </div>
+            </main>
+
+            {/* Sidebar (right) */}
+            <Sidebar
+                isLogged={isLogged}
+                profile={profile}
+                isConnected={isConnected}
+                onLogout={handleLogout}
+                onCommand={sendMessage}
+                onClear={() => setMessages([])}
+            />
+        </div>
+    );
+}
+
+export default Chatapp;

@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import Chatapp from "./components/Chatapp";
+import Chatapp from "./pages/Chatapp";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 

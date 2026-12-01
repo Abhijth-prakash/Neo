@@ -4,6 +4,7 @@ const cookie = require('cookie');
 const socketAuth = (socket, next) => {
     try {
         const cookies = cookie.parse(socket.handshake.headers.cookie || '');
+        console.log('socket auth check, cookie:', socket.handshake.headers.cookie ? 'present' : 'missing');
         const token = cookies.token;
 
         if (!token) {

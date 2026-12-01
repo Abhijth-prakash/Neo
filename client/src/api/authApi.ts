@@ -22,3 +22,15 @@ export const loginUser = async (data: LoginData) => {
     const response = await axiosInstance.post('/auth/login', data);
     return response.data;
 };
+
+
+export const getProfile = async () => {
+    const response = await axiosInstance.get('/auth/profile');
+    return response.data;
+};
+
+
+export const logout = async () => {
+    const response = await axiosInstance.get('/auth/logout');
+    return response.data;
+};

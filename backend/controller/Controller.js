@@ -145,13 +145,15 @@ const Register = async (req, res) => {
 
 const Logout = async (req, res) => {
     try {
+
+        logger.info(`User logged out successfully: ${req.user?.email || 'Unknown user'}`);
         res.clearCookie('token', {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax'
         });
 
-        logger.info(`User logged out successfully: ${req.user?.email || 'Unknown user'}`);
+       
 
         return res.status(200).json({
             message: 'Logout successful'
@@ -170,8 +172,46 @@ const Logout = async (req, res) => {
 };
 
 
+
+const getProfile = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.userId).select('name email');
+
+        if (!user) {
+            logger.warn(`Get profile failed: User not found - ${req.user.userId}`);
+
+
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        logger.info(`User profile fetched  successfully: ${user.email || 'Unknown user'}`);
+
+        return res.status(200).json({
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email
+            }
+        });
+
+    } catch (error) {
+        logger.error('Get profile controller error', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            message: 'Internal server error'
+        });
+    }
+};
+
+
 module.exports = {
     Login,
     Register,
-    Logout
+    Logout,
+    getProfile
 };
