@@ -12,3 +12,13 @@ export const registerUser = async (data: RegisterData) => {
 
     return response.data;
 };
+
+interface LoginData {
+    email: string;
+    password: string;
+}
+
+export const loginUser = async (data: LoginData) => {
+    const response = await axiosInstance.post('/auth/login', data);
+    return response.data;
+};

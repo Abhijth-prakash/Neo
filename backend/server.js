@@ -6,6 +6,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const socketAuth = require('./middleware/socketAuth');
 
 const connectDB = require('./config/db');
 const handleChatbotMessage = require('./chatbot/chatbot');
@@ -40,6 +41,8 @@ const io = new Server(server, {
         credentials: true
     }
 });
+
+io.use(socketAuth);
 
 // Socket.IO connection
 io.on('connection', (socket) => {

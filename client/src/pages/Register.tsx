@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { registerUser } from '../api/authApi';
 
 interface RegisterFormData {
@@ -11,20 +11,22 @@ interface RegisterFormData {
 }
 
 const Register = () => {
+
+    const navigate = useNavigate();   // inside the component
     const {
         register,
         handleSubmit,
         formState: { errors, isSubmitting }
     } = useForm<RegisterFormData>();
 
-    const onSubmit = async (data: RegisterFormData) => {
-        try {
-            const response = await registerUser(data);
-            console.log('Registration successful:', response);
-        } catch (error) {
-            console.error('Registration failed:', error);
-        }
-    };
+   const onSubmit = async (data: RegisterFormData) => {
+    try {
+        await registerUser(data);
+        navigate('/');            
+    } catch (error) {
+        console.error('Registration failed:', error);
+    }
+};
 
     return (
         <div className="min-h-screen bg-[#e9e6e2] flex items-center justify-center p-4 md:p-8">

@@ -11,7 +11,7 @@ function App() {
     <Routes>
       <Route  path="/" element={<Chatapp></Chatapp>}></Route>
       <Route  path="/auth/register" element={<Register></Register>}></Route>
-      <Route  path="/auth/Login" element={<Login></Login>}></Route>
+      <Route  path="/auth/login" element={<Login></Login>}></Route>
     </Routes>
     
     </>
