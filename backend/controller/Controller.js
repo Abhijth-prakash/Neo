@@ -40,7 +40,10 @@ const Login = async (req, res) => {
         }
 
         const token = jwt.sign(
-            { userId: existingUser._id },
+            {
+                userId: existingUser._id,
+                name: existingUser.name
+            },
             process.env.JWT_SECRET,
             { expiresIn: '1d' }
         );
@@ -107,7 +110,10 @@ const Register = async (req, res) => {
         });
 
         const token = jwt.sign(
-            { userId: newUser._id },
+            {
+                userId: newUser._id,
+                name: newUser.name
+            },
             process.env.JWT_SECRET,
             { expiresIn: '1d' }
         );
@@ -147,13 +153,12 @@ const Logout = async (req, res) => {
     try {
 
         logger.info(`User logged out successfully: ${req.user?.email || 'Unknown user'}`);
+
         res.clearCookie('token', {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax'
         });
-
-       
 
         return res.status(200).json({
             message: 'Logout successful'
@@ -172,7 +177,6 @@ const Logout = async (req, res) => {
 };
 
 
-
 const getProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user.userId).select('name email');
@@ -180,13 +184,12 @@ const getProfile = async (req, res) => {
         if (!user) {
             logger.warn(`Get profile failed: User not found - ${req.user.userId}`);
 
-
             return res.status(404).json({
                 message: 'User not found'
             });
         }
 
-        logger.info(`User profile fetched  successfully: ${user.email || 'Unknown user'}`);
+        logger.info(`User profile fetched successfully: ${user.email || 'Unknown user'}`);
 
         return res.status(200).json({
             user: {
@@ -207,9 +210,6 @@ const getProfile = async (req, res) => {
         });
     }
 };
-
-
-
 
 
 module.exports = {

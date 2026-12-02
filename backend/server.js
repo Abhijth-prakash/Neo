@@ -62,8 +62,9 @@ io.on('connection', (socket) => {
                 return;
             }
 
+
             // Generate AI response
-            const botReply = await generateResponse(message);
+            const botReply = await generateResponse(message,socket.userName);
 
             // Save history only for authenticated users
             if (socket.isAuthenticated && socket.userId) {

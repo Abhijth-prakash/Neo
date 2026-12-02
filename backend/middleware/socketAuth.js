@@ -1,4 +1,3 @@
-
 const jwt = require('jsonwebtoken');
 const cookie = require('cookie');
 
@@ -13,6 +12,7 @@ const socketAuth = (socket, next) => {
         // Allow guest connections
         if (!token) {
             socket.userId = null;
+            socket.userName = null;
             socket.isAuthenticated = false;
 
             return next();
@@ -25,13 +25,16 @@ const socketAuth = (socket, next) => {
         );
 
         socket.userId = decoded.userId;
+        socket.userName = decoded.name || null;
         socket.isAuthenticated = true;
 
-        next();
+
+        return next();
 
     } catch (error) {
-        // Reject invalid or expired tokens
-        next(new Error('Invalid or expired token'));
+        console.error('Socket authentication error:', error.message);
+
+        return next(new Error('Invalid or expired token'));
     }
 };
 
