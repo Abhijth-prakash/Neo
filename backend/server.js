@@ -11,7 +11,8 @@ const socketAuth = require('./middleware/socketAuth');
 const connectDB = require('./config/db');
 const routes = require('./routes');
 const logger = require('./config/logger');
-
+const session = require('express-session');
+const passport = require('./config/passport');
 const { generateResponse } = require('./services/aiService');
 const { saveMessage } = require('./controller/messageController');
 
@@ -31,6 +32,30 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
+
+
+// OAuth session configuration
+app.use(
+    session({
+        name: 'neo.oauth.sid',
+        secret: process.env.SESSION_SECRET,
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 10 * 60 * 1000
+        }
+    })
+);
+
+// Initialize Passport
+app.use(passport.initialize());
+
+
+
+
 
 // Register routes
 app.use('/api', routes);

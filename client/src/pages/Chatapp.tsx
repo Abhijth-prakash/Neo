@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, LogOut, Sparkles } from 'lucide-react';
@@ -8,6 +7,7 @@ import { getProfile, logout } from '../api/authApi';
 import Sidebar from '../components/Sidebar';
 import type { Profile } from '../components/Sidebar';
 import { getMessages } from '../api/messageApi';
+import MarkdownRenderer from '../components/MarkdownRenderer';
 
 const SUGGESTIONS = [
     { label: 'Say hi', message: 'hi' },
@@ -25,7 +25,7 @@ function Chatapp() {
 
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    // Socket: connects for everyone
+    // Socket connection
     useEffect(() => {
         const handleConnect = () => setIsConnected(true);
 
@@ -45,6 +45,8 @@ function Chatapp() {
         socket.on('connect', handleConnect);
         socket.on('disconnect', handleDisconnect);
         socket.on('receive-message', handleReceiveMessage);
+
+        setIsConnected(socket.connected);
 
         socket.connect();
 
@@ -89,18 +91,23 @@ function Chatapp() {
         checkAuth();
     }, []);
 
-    // Scroll only the messages container
+    // Automatically scroll to the latest message
     useEffect(() => {
-        const el = scrollRef.current;
+        const frame = requestAnimationFrame(() => {
+            const container = scrollRef.current;
 
-        if (!el) return;
-
-        el.scrollTo({
-            top: el.scrollHeight,
-            behavior: 'smooth'
+            if (container) {
+                container.scrollTo({
+                    top: container.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
         });
+
+        return () => cancelAnimationFrame(frame);
     }, [messages]);
 
+    // Send message
     const sendMessage = (text?: string) => {
         const content = (text ?? input).trim();
 
@@ -120,6 +127,7 @@ function Chatapp() {
         setInput('');
     };
 
+    // Logout
     const handleLogout = async () => {
         try {
             await logout();
@@ -127,6 +135,11 @@ function Chatapp() {
             setIsLogged(false);
             setProfile(null);
             setMessages([]);
+
+            // Reconnect as a guest
+            socket.disconnect();
+            socket.connect();
+
         } catch (error) {
             console.error('Logout failed:', error);
         }
@@ -139,14 +152,16 @@ function Chatapp() {
 
             {/* Background glow */}
             <div className="pointer-events-none absolute -top-32 -left-32 h-[420px] w-[420px] rounded-full bg-violet-200/60 blur-3xl" />
+
             <div className="pointer-events-none absolute -bottom-40 right-1/3 h-[460px] w-[460px] rounded-full bg-sky-200/60 blur-3xl" />
+
             <div className="pointer-events-none absolute top-1/3 right-1/4 h-[260px] w-[260px] rounded-full bg-pink-100/70 blur-3xl" />
 
             {/* Chat area */}
-            <main className="relative flex min-w-0 flex-1 flex-col rounded-[32px] border border-white bg-white/70 backdrop-blur-xl p-5 shadow-[0_30px_80px_rgba(110,90,200,0.15)]">
+            <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[32px] border border-white bg-white/70 backdrop-blur-xl p-5 shadow-[0_30px_80px_rgba(110,90,200,0.15)]">
 
                 {/* Header */}
-                <div className="flex items-center justify-between px-2 pb-4">
+                <div className="flex shrink-0 items-center justify-between px-2 pb-4">
                     <div>
                         <p className="text-[24px] font-semibold tracking-[-1px] text-[#1d1a33] leading-none">
                             neo<span className="text-[#7c6af0]">.</span>
@@ -178,14 +193,20 @@ function Chatapp() {
                     </div>
                 </div>
 
-                {/* Messages / hero */}
+                {/* Scrollable messages container */}
                 <div
                     ref={scrollRef}
-                    className="flex-1 min-h-0 overflow-y-auto rounded-[28px] bg-gradient-to-br from-white via-[#f0ecfd] to-[#dde8fb] px-6 py-8 md:px-12"
+                    className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-br from-white via-[#f0ecfd] to-[#dde8fb] px-6 py-8 md:px-12"
                 >
-                    <div className="mx-auto h-full w-full max-w-3xl">
+                    <div
+                        className={`mx-auto w-full max-w-3xl ${
+                            hasMessages ? 'min-h-full' : 'h-full'
+                        }`}
+                    >
 
                         {!hasMessages ? (
+
+                            /* Welcome screen */
                             <div className="flex h-full flex-col justify-end pb-4">
                                 <p className="text-[10px] uppercase tracking-[3px] text-[#9b97b8] mb-5">
                                     {isLogged && profile
@@ -202,7 +223,9 @@ function Chatapp() {
                                     How can I help
                                     <br />
                                     you{' '}
-                                    <span className="text-[#7c6af0]">today?</span>
+                                    <span className="text-[#7c6af0]">
+                                        today?
+                                    </span>
                                 </h1>
 
                                 <div className="mt-10 flex flex-wrap gap-3">
@@ -212,31 +235,44 @@ function Chatapp() {
                                             onClick={() => sendMessage(item.message)}
                                             className="flex items-center gap-2 rounded-full border border-white/80 bg-white/60 px-5 py-3 text-sm text-[#2b2745] transition hover:bg-white hover:shadow-sm"
                                         >
-                                            <Sparkles size={14} className="text-[#7c6af0]" />
+                                            <Sparkles
+                                                size={14}
+                                                className="text-[#7c6af0]"
+                                            />
+
                                             {item.label}
                                         </button>
                                     ))}
                                 </div>
                             </div>
+
                         ) : (
-                            <div className="space-y-4">
+
+                            /* Chat messages */
+                            <div className="space-y-5">
                                 {messages.map((message) => (
                                     <div
                                         key={message.id}
-                                        className={`flex ${
+                                        className={`flex min-w-0 ${
                                             message.sender === 'user'
                                                 ? 'justify-end'
                                                 : 'justify-start'
                                         }`}
                                     >
                                         <div
-                                            className={`max-w-[75%] px-5 py-3 text-sm leading-6 ${
+                                            className={`min-w-0 break-words px-5 py-3 text-sm leading-6 ${
                                                 message.sender === 'user'
-                                                    ? 'rounded-3xl rounded-br-md bg-gradient-to-br from-[#8b7cf6] to-[#6d5ae6] text-white'
-                                                    : 'rounded-3xl rounded-bl-md bg-white/90 text-[#1d1a33] shadow-sm'
+                                                    ? 'max-w-[75%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-gradient-to-br from-[#8b7cf6] to-[#6d5ae6] text-white'
+                                                    : 'max-w-full rounded-3xl rounded-bl-md bg-white/90 text-[#1d1a33] shadow-sm'
                                             }`}
                                         >
-                                            {message.text}
+                                            {message.sender === 'bot' ? (
+                                                <MarkdownRenderer
+                                                    content={message.text}
+                                                />
+                                            ) : (
+                                                message.text
+                                            )}
                                         </div>
                                     </div>
                                 ))}
@@ -245,9 +281,10 @@ function Chatapp() {
                     </div>
                 </div>
 
-                {/* Input */}
-                <div className="mx-auto mt-4 w-full max-w-3xl">
+                {/* Fixed input area */}
+                <div className="mx-auto mt-4 w-full max-w-3xl shrink-0">
                     <div className="flex items-center gap-2 rounded-full border border-white bg-white/90 py-2 pl-6 pr-2 shadow-[0_8px_30px_rgba(110,90,200,0.12)]">
+
                         <input
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
@@ -255,13 +292,13 @@ function Chatapp() {
                                 if (e.key === 'Enter') sendMessage();
                             }}
                             placeholder="Ask Neo anything..."
-                            className="flex-1 bg-transparent text-sm text-[#1d1a33] placeholder:text-[#a5a1c0] outline-none"
+                            className="min-w-0 flex-1 bg-transparent text-sm text-[#1d1a33] placeholder:text-[#a5a1c0] outline-none"
                         />
 
                         <button
                             onClick={() => sendMessage()}
                             disabled={!input.trim()}
-                            className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#8b7cf6] to-[#6d5ae6] text-white shadow-md transition hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#8b7cf6] to-[#6d5ae6] text-white shadow-md transition hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
                         >
                             <ArrowUp size={18} />
                         </button>

@@ -212,9 +212,67 @@ const getProfile = async (req, res) => {
 };
 
 
+
+
+
+const googleAuthCallback = async (req, res) => {
+    try {
+        const user = req.user;
+
+        if (!user) {
+            logger.warn('Google authentication failed: User not found');
+
+            return res.redirect(
+                `${process.env.CLIENT_URL}/auth/login?error=google_auth_failed`
+            );
+        }
+
+        // Generate JWT
+        const token = jwt.sign(
+            {
+                userId: user._id,
+                name: user.name
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: '1d'
+            }
+        );
+
+        // Set authentication cookie
+        res.cookie('token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 24 * 60 * 60 * 1000
+        });
+
+        logger.info('Google login successful', {
+            userId: user._id.toString()
+        });
+
+        // Redirect to chatbot
+        return res.redirect(process.env.CLIENT_URL);
+
+    } catch (error) {
+        logger.error('Google authentication callback failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.redirect(
+            `${process.env.CLIENT_URL}/auth/login?error=google_auth_failed`
+        );
+    }
+};
+
+
+
+
 module.exports = {
     Login,
     Register,
     Logout,
-    getProfile
+    getProfile,
+    googleAuthCallback
 };
