@@ -8,6 +8,7 @@ import Sidebar from '../components/Sidebar';
 import type { Profile } from '../components/Sidebar';
 import { getMessages } from '../api/messageApi';
 import MarkdownRenderer from '../components/MarkdownRenderer';
+import Loading from '../components/Loading';
 
 const SUGGESTIONS = [
     { label: 'Say hi', message: 'hi' },
@@ -18,6 +19,7 @@ const SUGGESTIONS = [
 
 function Chatapp() {
     const [messages, setMessages] = useState<Message[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [input, setInput] = useState('');
     const [isConnected, setIsConnected] = useState(false);
     const [isLogged, setIsLogged] = useState(false);
@@ -85,6 +87,8 @@ function Chatapp() {
             } catch (error) {
                 setProfile(null);
                 setIsLogged(false);
+            } finally {
+                setIsLoading(false);
             }
         };
 
@@ -105,7 +109,7 @@ function Chatapp() {
         });
 
         return () => cancelAnimationFrame(frame);
-    }, [messages]);
+    }, [messages, isLoading]);
 
     // Send message
     const sendMessage = (text?: string) => {
@@ -144,6 +148,8 @@ function Chatapp() {
             console.error('Logout failed:', error);
         }
     };
+
+    if (isLoading) return <Loading />;
 
     const hasMessages = messages.length > 0;
 
