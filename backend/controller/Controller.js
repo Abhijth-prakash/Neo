@@ -243,6 +243,9 @@ const googleAuthCallback = async (req, res) => {
             { expiresIn: '1d' }
         );
 
+        console.log('NODE_ENV:', process.env.NODE_ENV);
+console.log('Cookie options:', cookieOptions);
+
         // Set authentication cookie
         res.cookie('token', token, {
             ...cookieOptions,
