@@ -1,8 +1,18 @@
-
 const User = require('../model/User');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const logger = require('../config/logger');
+
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Common cookie configuration
+const cookieOptions = {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    path: '/'
+};
+
 
 const Login = async (req, res) => {
     try {
@@ -48,14 +58,10 @@ const Login = async (req, res) => {
             { expiresIn: '1d' }
         );
 
-       res.cookie('token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production'
-        ? 'none'
-        : 'lax',
-    maxAge: 24 * 60 * 60 * 1000
-});
+        res.cookie('token', token, {
+            ...cookieOptions,
+            maxAge: 24 * 60 * 60 * 1000
+        });
 
         logger.info(`User logged in successfully: ${existingUser.email}`);
 
@@ -121,13 +127,9 @@ const Register = async (req, res) => {
         );
 
         res.cookie('token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production'
-        ? 'none'
-        : 'lax',
-    maxAge: 24 * 60 * 60 * 1000
-});
+            ...cookieOptions,
+            maxAge: 24 * 60 * 60 * 1000
+        });
 
         logger.info(`User registered successfully: ${newUser.email}`);
 
@@ -155,13 +157,10 @@ const Register = async (req, res) => {
 
 const Logout = async (req, res) => {
     try {
+        res.clearCookie('token', cookieOptions);
 
-        logger.info(`User logged out successfully: ${req.user?.email || 'Unknown user'}`);
-
-        res.clearCookie('token', {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax'
+        logger.info('User logged out successfully', {
+            userId: req.user?.userId
         });
 
         return res.status(200).json({
@@ -183,18 +182,23 @@ const Logout = async (req, res) => {
 
 const getProfile = async (req, res) => {
     try {
-        console.log('user fetched get profile ')
-        const user = await User.findById(req.user.userId).select('name email');
+        const user = await User.findById(
+            req.user.userId
+        ).select('name email');
 
         if (!user) {
-            logger.warn(`Get profile failed: User not found - ${req.user.userId}`);
+            logger.warn(
+                `Get profile failed: User not found - ${req.user.userId}`
+            );
 
             return res.status(404).json({
                 message: 'User not found'
             });
         }
 
-        logger.info(`User profile fetched successfully: ${user.email || 'Unknown user'}`);
+        logger.info(
+            `User profile fetched successfully: ${user.email || 'Unknown user'}`
+        );
 
         return res.status(200).json({
             user: {
@@ -217,9 +221,6 @@ const getProfile = async (req, res) => {
 };
 
 
-
-
-
 const googleAuthCallback = async (req, res) => {
     try {
         const user = req.user;
@@ -239,16 +240,12 @@ const googleAuthCallback = async (req, res) => {
                 name: user.name
             },
             process.env.JWT_SECRET,
-            {
-                expiresIn: '1d'
-            }
+            { expiresIn: '1d' }
         );
 
         // Set authentication cookie
         res.cookie('token', token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
+            ...cookieOptions,
             maxAge: 24 * 60 * 60 * 1000
         });
 
@@ -270,8 +267,6 @@ const googleAuthCallback = async (req, res) => {
         );
     }
 };
-
-
 
 
 module.exports = {
