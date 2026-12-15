@@ -1,6 +1,11 @@
 
 # 🤖 Neo — AI-Powered Personal Assistant
 
+## 🌐 Live Demo
+
+**[Try Neo — AI-Powered Personal Assistant](https://neo-three-nu.vercel.app)**
+
+
 Neo is a full-stack AI-powered chatbot designed to deliver natural, intelligent, and real-time conversations.
 
 Built with React, TypeScript, Node.js, Express, MongoDB, and Socket.IO, Neo integrates the Groq API to generate AI responses while providing user authentication, personalized interactions, and persistent chat history.
