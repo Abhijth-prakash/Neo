@@ -179,6 +179,7 @@ const Logout = async (req, res) => {
 
 const getProfile = async (req, res) => {
     try {
+        console.log('user fetched get profile ')
         const user = await User.findById(req.user.userId).select('name email');
 
         if (!user) {
