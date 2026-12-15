@@ -5,7 +5,7 @@ const authMiddleware = (req, res, next) => {
     try {
         
         const token = req.cookies.token;
-        console.log(token,from ,"middileware")
+        console.log(token,"from middileware")
 
         if (!token) {
             return res.status(401).json({
