@@ -20,6 +20,10 @@ passport.use(
                     ?.trim()
                     .toLowerCase();
 
+                console.log(googleId,'passport render')
+                console.log(googleId,'passport name')
+                console.log(googleId,'passport email')
+
                 if (!email || profile._json?.email_verified !== true) {
                     return done(null, false, {
                         message: 'Verified Google email is required'

@@ -1,4 +1,3 @@
-
 require('dotenv').config();
 
 const express = require('express');
@@ -17,13 +16,21 @@ const { generateResponse } = require('./services/aiService');
 const { saveMessage } = require('./controller/messageController');
 
 const app = express();
+
+// Trust Render reverse proxy
+app.set('trust proxy', 1);
+
 const server = http.createServer(app);
 
 const port = process.env.PORT || 8000;
 
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
+const isProduction = process.env.NODE_ENV === 'production';
+
 // CORS configuration
 const corsOptions = {
-    origin: 'http://localhost:5173',
+    origin: CLIENT_URL,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true
 };
@@ -32,7 +39,6 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
-
 
 // OAuth session configuration
 app.use(
@@ -43,7 +49,7 @@ app.use(
         saveUninitialized: false,
         cookie: {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
+            secure: isProduction,
             sameSite: 'lax',
             maxAge: 10 * 60 * 1000
         }
@@ -53,9 +59,13 @@ app.use(
 // Initialize Passport
 app.use(passport.initialize());
 
-
-
-
+// Health check
+app.get('/health', (req, res) => {
+    res.status(200).json({
+        status: 'ok',
+        service: 'Neo Backend'
+    });
+});
 
 // Register routes
 app.use('/api', routes);
@@ -63,7 +73,7 @@ app.use('/api', routes);
 // Socket.IO setup
 const io = new Server(server, {
     cors: {
-        origin: 'http://localhost:5173',
+        origin: CLIENT_URL,
         methods: ['GET', 'POST'],
         credentials: true
     }
@@ -87,9 +97,11 @@ io.on('connection', (socket) => {
                 return;
             }
 
-
             // Generate AI response
-            const botReply = await generateResponse(message,socket.userName);
+            const botReply = await generateResponse(
+                message,
+                socket.userName
+            );
 
             // Save history only for authenticated users
             if (socket.isAuthenticated && socket.userId) {
@@ -138,8 +150,8 @@ const startServer = async () => {
     try {
         await connectDB();
 
-        server.listen(port, () => {
-            logger.info(`Server is running on http://localhost:${port}`);
+        server.listen(port, '0.0.0.0', () => {
+            logger.info(`Server is running on port ${port}`);
         });
 
     } catch (error) {
