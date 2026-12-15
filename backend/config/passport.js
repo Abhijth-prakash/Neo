@@ -21,8 +21,8 @@ passport.use(
                     .toLowerCase();
 
                 console.log(googleId,'passport render')
-                console.log(googleId,'passport name')
-                console.log(googleId,'passport email')
+                console.log(name,'passport name')
+                console.log(email,'passport email')
 
                 if (!email || profile._json?.email_verified !== true) {
                     return done(null, false, {
