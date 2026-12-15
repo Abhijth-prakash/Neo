@@ -179,15 +179,31 @@ function Chatapp() {
                     </div>
 
                     {/* Small-screen account control */}
-                    <div className="lg:hidden">
-                        {isLogged ? (
-                            <button
-                                onClick={handleLogout}
-                                className="flex items-center gap-2 rounded-full bg-[#f1eefc] px-4 py-2 text-xs text-[#4d4670]"
-                            >
-                                <LogOut size={14} />
-                                Logout
-                            </button>
+                    <div className="ml-3 min-w-0 max-w-[58%] lg:hidden">
+                        {isLogged && profile ? (
+                            <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[#e8e4f5] bg-[#f3f0fd] py-1.5 pl-2 pr-1.5">
+                                <div aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#8b7cf6] to-[#6d5ae6] text-xs font-semibold text-white">
+                                    {profile.name.trim().charAt(0).toUpperCase() || 'U'}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p title={profile.name} className="truncate text-xs font-semibold text-[#1d1a33]">
+                                        {profile.name}
+                                    </p>
+                                    <p className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[10px] text-[#4d4670]">
+                                        <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                                        Signed in
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleLogout}
+                                    aria-label="Logout"
+                                    title="Logout"
+                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#6d5ae6] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#7c6af0]"
+                                >
+                                    <LogOut size={16} />
+                                </button>
+                            </div>
                         ) : (
                             <Link
                                 to="/auth/login"
