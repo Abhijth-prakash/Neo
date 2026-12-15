@@ -1,5 +1,5 @@
 
-import axiosInstance from './axiosInstance';
+import axiosInstance, { apiBaseURL } from './axiosInstance';
 
 interface RegisterData {
     name: string;
@@ -36,5 +36,5 @@ export const logout = async () => {
 };
 
 export const googleLogin = () => {
-    window.location.href = `${import.meta.env.VITE_API_URL}/auth/google`;
+    window.location.href = `${apiBaseURL}/auth/google`;
 };
