@@ -68,7 +68,15 @@ app.get('/health', (req, res) => {
 });
 
 // Register routes
-app.use('/api', routes);
+app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    // CORS alone does not stop cross-site form submissions.
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+        req.headers.origin && req.headers.origin !== CLIENT_URL) {
+        return res.status(403).json({ message: 'Untrusted request origin' });
+    }
+    next();
+}, routes);
 
 // Socket.IO setup
 const io = new Server(server, {
@@ -93,6 +101,13 @@ io.on('connection', (socket) => {
         });
 
         try {
+            if (socket.isAuthenticated &&
+                socket.sessionExp <= Math.floor(Date.now() / 1000)) {
+                socket.emit('receive-message', 'Your session has expired. Please sign in again.');
+                socket.disconnect(true);
+                return;
+            }
+
             if (typeof message !== 'string' || !message.trim()) {
                 return;
             }

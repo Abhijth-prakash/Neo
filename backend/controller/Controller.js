@@ -9,7 +9,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 const cookieOptions = {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
     path: '/'
 };
 
@@ -242,9 +242,6 @@ const googleAuthCallback = async (req, res) => {
             process.env.JWT_SECRET,
             { expiresIn: '1d' }
         );
-
-        console.log('NODE_ENV:', process.env.NODE_ENV);
-console.log('Cookie options:', cookieOptions);
 
         // Set authentication cookie
         res.cookie('token', token, {

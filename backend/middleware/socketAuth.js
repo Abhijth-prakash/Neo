@@ -1,40 +1,33 @@
-const jwt = require('jsonwebtoken');
-const cookie = require('cookie');
+const { verifySocketTicket } = require('../utils/socketTicket');
 
 const socketAuth = (socket, next) => {
     try {
-        const cookies = cookie.parse(
-            socket.handshake.headers.cookie || ''
-        );
+        const ticket = socket.handshake.auth?.ticket;
 
-        const token = cookies.token;
-
-        // Allow guest connections
-        if (!token) {
+        if (ticket === undefined) {
             socket.userId = null;
             socket.userName = null;
             socket.isAuthenticated = false;
-
             return next();
         }
 
-        // Authenticate logged-in users
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
+        if (typeof ticket !== 'string' || !ticket) {
+            return next(new Error('Invalid socket credential'));
+        }
+
+        const decoded = verifySocketTicket(ticket);
+        if (!decoded.userId || !Number.isFinite(decoded.sessionExp) ||
+            decoded.sessionExp <= Math.floor(Date.now() / 1000)) {
+            return next(new Error('Session expired'));
+        }
 
         socket.userId = decoded.userId;
         socket.userName = decoded.name || null;
+        socket.sessionExp = decoded.sessionExp;
         socket.isAuthenticated = true;
-
-
         return next();
-
     } catch (error) {
-        console.error('Socket authentication error:', error.message);
-
-        return next(new Error('Invalid or expired token'));
+        return next(new Error('Invalid or expired socket credential'));
     }
 };
 

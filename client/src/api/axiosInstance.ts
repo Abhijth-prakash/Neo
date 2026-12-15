@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-export const apiBaseURL = `${import.meta.env.VITE_API_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/api`;
+const directApiURL = `${(import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '').replace(/\/api$/, '')}/api`;
+
+// Production REST and OAuth requests use the frontend origin via Vercel.
+export const apiBaseURL = import.meta.env.PROD ? '/api' : directApiURL;
 
 const axiosInstance = axios.create({
     baseURL: apiBaseURL,

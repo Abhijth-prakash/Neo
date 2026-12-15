@@ -31,7 +31,7 @@ export const getProfile = async () => {
 
 
 export const logout = async () => {
-    const response = await axiosInstance.get('/auth/logout');
+    const response = await axiosInstance.post('/auth/logout');
     return response.data;
 };
 

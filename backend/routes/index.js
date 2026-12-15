@@ -3,7 +3,8 @@ const Controller = require('../controller/Controller');
 const authMiddleware = require('../middleware/authMiddleware');
 
 const { getMessages } = require('../controller/messageController');
-const passport = require('../config/passport')
+const passport = require('../config/passport');
+const { createSocketTicket } = require('../utils/socketTicket');
 
 const router = express.Router();
 
@@ -11,7 +12,16 @@ const router = express.Router();
 router.post('/auth/login', Controller.Login);
 router.post('/auth/register', Controller.Register);
 router.get('/auth/profile', authMiddleware, Controller.getProfile);
-router.get('/auth/logout', authMiddleware, Controller.Logout);
+router.post('/auth/logout', authMiddleware, Controller.Logout);
+
+router.post('/auth/socket-ticket', authMiddleware, (req, res) => {
+    try {
+        res.set('Cache-Control', 'private, no-store');
+        return res.json({ ticket: createSocketTicket(req.user) });
+    } catch (error) {
+        return res.status(401).json({ message: 'Session expired' });
+    }
+});
 
 // Message routes
 router.get('/messages', authMiddleware, getMessages);
